@@ -17,9 +17,13 @@ class DatabaseSeeder extends Seeder
         $this->call([
             GeneroSeeder::class,
             RolSeeder::class,
+            AdminSeeder::class,
             TipoAntecedenteSeeder::class,
             TipoNotificacionSeeder::class,
             TipoServicioSeeder::class,
+            ServicioSeeder::class,
+            DoctorSeeder::class,
+            PacienteSeeder::class,
             PresentacionMedicamentoSeeder::class,
             PiezaDentalSeeder::class,
             CondicionDentalSeeder::class,  
