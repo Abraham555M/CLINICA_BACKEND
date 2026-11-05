@@ -107,4 +107,9 @@ class User extends Authenticatable
 
         return $this->ema_usuario;
     }
+
+    public function esPersonalAdministrativo(): bool
+    {
+        return $this->isActivo() && in_array((int) $this->id_rol, [1, 3], true);
+    }
 }

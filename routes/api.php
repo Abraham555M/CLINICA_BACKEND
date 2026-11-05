@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\HorarioBloqueadoController;
 use App\Http\Controllers\Api\HorarioController;
 use App\Http\Controllers\Api\MedicamentoController;
 use App\Http\Controllers\Api\PacienteController;
+use App\Http\Controllers\Api\PagoController;
 use App\Http\Controllers\Api\ReservaController;
 use App\Http\Controllers\Api\ServicioController;
 use Illuminate\Support\Facades\Route;
@@ -116,9 +117,15 @@ Route::prefix('/horario-bloqueado')->group(function(){
     });
 });
 
-Route::prefix('/reserva')->group(function(){
+Route::middleware('auth:sanctum')->prefix('/reserva')->group(function(){
     Route::get("/listar-reservas", [ReservaController::class, 'listarReservas']);
     Route::post("/registrar-reserva", [ReservaController::class, 'registrarReserva']);
+    Route::post('/iniciar-reserva', [ReservaController::class, 'iniciarReserva']);
+    Route::delete('/liberar-retencion/{id_retencion}', [ReservaController::class, 'liberarRetencion'])->whereUuid('id_retencion');
+    Route::get('/obtener-reserva/{id_reserva}', [ReservaController::class, 'obtenerReserva'])->whereNumber('id_reserva');
+    Route::get('/mis-reservas-doctor', [ReservaController::class, 'misReservasDoctor']);
+    Route::patch('/marcar-no-asistencia/{id_reserva}', [ReservaController::class, 'marcarNoAsistencia'])->whereNumber('id_reserva')->name('reserva.marcar-no-asistencia');
+    Route::patch('/marcar-atendida/{id_reserva}', [ReservaController::class, 'marcarAtendida'])->whereNumber('id_reserva')->name('reserva.marcar-atendida');
     Route::middleware('auth:sanctum')->group(function(){
         Route::get("/mis-reservas", [ReservaController::class, 'misReservas']);
         Route::put("/reprogramar-reserva/{id_reserva}", [ReservaController::class, 'reprogramarReserva']);

@@ -117,7 +117,12 @@ class DisponibilidadService
             ->where('id_doctor', $idDoctor)
             ->whereDate('fch_reserva', $fecha)
             ->whereNotIn('est_reserva', [Reserva::ESTADO_CANCELADA, Reserva::ESTADO_EXPIRADA])
-            ->get();
+            ->get()->reject(fn ($reserva) => $reserva->plazoVencido()
+                && ! $reserva->pagos()->where('est_pago', \App\Models\Pago::ESTADO_APROBADO)->exists());
+        // Retenciones vigentes también ocupan el intervalo mientras se completa el formulario.
+        $retenciones = \App\Models\RetencionReserva::with('servicio')->where('id_doctor', $idDoctor)
+            ->whereDate('fch_reserva', $fecha)->where('vence_en', '>', now())->get();
+        $reservas = collect($reservas->all())->concat($retenciones);
 
         // 6. Generar slots libres
         $slotsDisponibles = $this->generarSlots(

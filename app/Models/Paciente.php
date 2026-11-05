@@ -42,4 +42,11 @@ class Paciente extends Model
     {
         return $this->hasMany(Reserva::class, 'id_paciente', 'id_paciente');
     }
+
+    public function perteneceA(User $usuario): bool
+    {
+        return $usuario->isActivo() && (int) $usuario->id_rol === 4
+            && ((int) $this->id_usuario === (int) $usuario->id_usuario
+                || (int) $this->id_usuario_responsable === (int) $usuario->id_usuario);
+    }
 }

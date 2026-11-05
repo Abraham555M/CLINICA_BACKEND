@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -21,6 +22,30 @@ trait ApiResponse
             'success' => true,
             'message' => $message,
             'data'    => $data,
+        ], $code);
+    }
+
+    /**
+     * Respuesta paginada estandarizada con Resource.
+     *
+     * @param LengthAwarePaginator $paginador
+     * @param string $resourceClass
+     * @param string $message
+     * @param int $code
+     * @return JsonResponse
+     */
+    public function paginatedResponse(LengthAwarePaginator $paginador, string $resourceClass, string $message = 'Operación exitosa', int $code = Response::HTTP_OK): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'message' => $message,
+            'data'    => $resourceClass::collection($paginador->getCollection()),
+            'meta'    => [
+                'current_page' => $paginador->currentPage(),
+                'last_page'    => $paginador->lastPage(),
+                'per_page'     => $paginador->perPage(),
+                'total'        => $paginador->total(),
+            ],
         ], $code);
     }
 

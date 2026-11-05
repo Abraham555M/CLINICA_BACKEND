@@ -77,7 +77,7 @@ class Doctor extends Model
     {
         return $this->reservas()
             ->with('servicio')
-            ->whereIn('est_reserva', [Reserva::ESTADO_PENDIENTE, Reserva::ESTADO_CONFIRMADA])
+            ->whereIn('est_reserva', [Reserva::ESTADO_PENDIENTE, Reserva::ESTADO_CONFIRMADA, Reserva::ESTADO_PENDIENTE_SUBSANACION])
             ->whereDate('fch_reserva', '>=', now()->toDateString());
     }
 

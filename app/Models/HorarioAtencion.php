@@ -33,7 +33,7 @@ class HorarioAtencion extends Model
     public function tieneReservasPendientes(): bool
     {
         return Reserva::where('id_doctor', $this->id_doctor)
-            ->whereIn('est_reserva', [Reserva::ESTADO_PENDIENTE, Reserva::ESTADO_CONFIRMADA])
+            ->whereIn('est_reserva', [Reserva::ESTADO_PENDIENTE, Reserva::ESTADO_CONFIRMADA, Reserva::ESTADO_PENDIENTE_SUBSANACION])
             ->whereDate('fch_reserva', '>=', now()->toDateString())
             ->whereRaw('WEEKDAY(fch_reserva) + 1 = ?', [$this->dia_sem_horario_atencion])
             ->whereRaw('TIME(hor_reserva) >= ?', [$this->hor_ini_horario_atencion])

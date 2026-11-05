@@ -226,7 +226,7 @@ class BloqueoHorarioService
         $reservasEnRango = Reserva::with('servicio')
             ->where('id_doctor', $idDoctor)
             ->whereIn('fch_reserva', $fechasABloquear)
-            ->whereIn('est_reserva', [Reserva::ESTADO_PENDIENTE, Reserva::ESTADO_CONFIRMADA])
+            ->whereIn('est_reserva', [Reserva::ESTADO_PENDIENTE, Reserva::ESTADO_CONFIRMADA, Reserva::ESTADO_PENDIENTE_SUBSANACION])
             ->get();
 
         $citasEnConflicto = [];

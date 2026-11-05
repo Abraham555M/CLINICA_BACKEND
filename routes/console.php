@@ -10,3 +10,5 @@ Artisan::command('inspire', function () {
 
 // Limpieza automática de cuentas de pacientes que no fueron activadas tras 3 días (diariamente a las 03:00 AM)
 Schedule::command('pacientes:limpiar-inactivos --dias=3')->dailyAt('03:00');
+// Limpiar reservas expiradas 
+Schedule::command('reservas:expirar-pendientes')->everyMinute()->withoutOverlapping();
