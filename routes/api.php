@@ -133,6 +133,21 @@ Route::middleware('auth:sanctum')->prefix('/reserva')->group(function(){
     });
 });
 
+Route::middleware('auth:sanctum')->prefix('/pago')->group(function () {
+    Route::post('/subir-comprobante', [PagoController::class, 'subirComprobante']);
+    Route::get('/descargar-comprobante/{id_pago}', [PagoController::class, 'descargarComprobante'])->whereNumber('id_pago');
+    Route::get('/listar-pagos', [PagoController::class, 'listarPagos']);
+    Route::get('/obtener-pago/{id_pago}', [PagoController::class, 'obtenerPago'])->whereNumber('id_pago');
+    Route::get('/mis-pagos', [PagoController::class, 'misPagos']);
+    Route::patch('/aprobar-pago/{id_pago}', [PagoController::class, 'aprobarPago'])->whereNumber('id_pago')->name('pago.aprobar');
+    Route::patch('/rechazar-pago/{id_pago}', [PagoController::class, 'rechazarPago'])->whereNumber('id_pago')->name('pago.rechazar');
+    Route::patch('/solicitar-correccion/{id_pago}', [PagoController::class, 'solicitarCorreccion'])->whereNumber('id_pago');
+    Route::put('/actualizar-comprobante/{id_pago}', [PagoController::class, 'actualizarComprobante'])->whereNumber('id_pago');
+    Route::post('/registrar-pago', [PagoController::class, 'registrarPago'])->name('pago.registrar-presencial');
+    Route::get('/resumen-caja-diaria', [PagoController::class, 'resumenDiario'])->name('pago.resumen-caja');
+    Route::get('/descargar-recibo/{id_pago}', [PagoController::class, 'descargarReciboPdf'])->whereNumber('id_pago')->name('pago.descargar-recibo');
+});
+
 Route::middleware('auth:sanctum')->prefix('/dashboard')->group(function(){
     Route::get("/paciente", [DashboardController::class, 'dashboardPaciente']);
 });
