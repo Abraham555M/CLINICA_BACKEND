@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Horario\BloquearHorarioRequest;
 use App\Http\Resources\HorarioBloqueadoResource;
 use App\Models\Doctor;
+use App\Models\HorarioAtencion;
 use App\Models\HorarioBloqueado;
 use App\Services\BloqueoHorarioService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class HorarioBloqueadoController extends Controller
 {
@@ -30,8 +32,11 @@ class HorarioBloqueadoController extends Controller
         BloquearHorarioRequest $request,
         BloqueoHorarioService $bloqueoHorarioService
     ) {
+        $data = $request->validated();
+        Gate::authorize('manageForDoctor', [HorarioAtencion::class, (int) $data['id_doctor']]);
+
         $resultado = $bloqueoHorarioService->registrarBloqueo(
-            $request->validated(),
+            $data,
             $request->boolean('es_dia_completo')
         );
 
@@ -80,11 +85,8 @@ class HorarioBloqueadoController extends Controller
 
     public function eliminarHorarioBloqueo($id_bloqueo)
     {
-        $bloqueo = HorarioBloqueado::find($id_bloqueo);
-
-        if (!$bloqueo) {
-            return $this->errorResponse("Horario bloqueado no encontrado.", 404);
-        }
+        $bloqueo = HorarioBloqueado::findOrFail($id_bloqueo);
+        Gate::authorize('manageForDoctor', [HorarioAtencion::class, (int) $bloqueo->id_doctor]);
 
         $bloqueo->delete();
 

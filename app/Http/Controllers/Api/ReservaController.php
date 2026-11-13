@@ -17,6 +17,7 @@ use App\Models\RetencionReserva;
 use App\Models\Servicio;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -167,6 +168,7 @@ class ReservaController extends Controller
     public function obtenerReserva($id_reserva)
     {
         $reserva = Reserva::findOrFail($id_reserva);
+        Gate::authorize('view', $reserva);
         $reserva->load(['paciente.usuario', 'doctor.usuario', 'servicio', 'pago']);
 
         return $this->successResponse(
@@ -211,6 +213,7 @@ class ReservaController extends Controller
 
         $reserva = DB::transaction(function () use ($id_reserva, $data, $usuario) {
             $actual = Reserva::findOrFail($id_reserva);
+            Gate::authorize('update', $actual);
             $doctorId = $data['id_doctor'] ?? $actual->id_doctor;
             Doctor::whereIn('id_doctor', [$actual->id_doctor, $doctorId])->orderBy('id_doctor')->lockForUpdate()->get();
             $reserva = Reserva::whereKey($id_reserva)->lockForUpdate()->firstOrFail();
@@ -255,6 +258,7 @@ class ReservaController extends Controller
 
         $reserva = DB::transaction(function () use ($id_reserva, $data, $usuario) {
             $reserva = Reserva::whereKey($id_reserva)->lockForUpdate()->firstOrFail();
+            Gate::authorize('cancel', $reserva);
             $reserva->validarModificacion($usuario);
             $pago = $reserva->pago()->lockForUpdate()->first();
             $reserva->update([
@@ -293,7 +297,7 @@ class ReservaController extends Controller
     {
         $reserva = DB::transaction(function () use ($id_reserva) {
             $reserva = Reserva::whereKey($id_reserva)->lockForUpdate()->firstOrFail();
-            abort_unless($reserva->puedeMarcarNoAsistencia(request()->user()), 403, 'No tiene permiso para registrar no asistencia en esta reserva.');
+            Gate::authorize('marcarNoAsistencia', $reserva);
             if ($reserva->est_reserva !== Reserva::ESTADO_CONFIRMADA) {
                 throw ValidationException::withMessages(['est_reserva' => 'Solo puede marcar no asistencia en reservas confirmadas.']);
             }
@@ -320,7 +324,7 @@ class ReservaController extends Controller
     {
         $reserva = DB::transaction(function () use ($id_reserva) {
             $reserva = Reserva::whereKey($id_reserva)->lockForUpdate()->firstOrFail();
-            abort_unless($reserva->puedeMarcarAtendida(request()->user()), 403, 'No tiene permiso para registrar la atención de esta reserva.');
+            Gate::authorize('marcarAtendida', $reserva);
 
             if ($reserva->est_reserva !== Reserva::ESTADO_CONFIRMADA) {
                 throw ValidationException::withMessages([

@@ -7,13 +7,20 @@ use App\Http\Requests\Antecedente\ActualizarAntecedenteRequest;
 use App\Http\Requests\Antecedente\RegistrarAntecedenteRequest;
 use App\Http\Resources\AntecedenteResource;
 use App\Models\AntecedenteMedico;
+use App\Models\Paciente;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class AntecedenteMedicoController extends Controller
 {
     public function listarPorPaciente(Request $request, $id_paciente): JsonResponse
     {
+        $paciente = Paciente::findOrFail($id_paciente);
+        if ($request->user()->esPaciente() && ! $paciente->perteneceA($request->user())) {
+            abort(403, 'No tiene autorización para ver los antecedentes de este paciente.');
+        }
+
         $query = AntecedenteMedico::with(['tipoAntecedente', 'consulta'])
             ->where('id_paciente', $id_paciente);
 
@@ -33,8 +40,10 @@ class AntecedenteMedicoController extends Controller
 
     public function obtenerAntecedente($id_antecedente): JsonResponse
     {
-        $antecedente = AntecedenteMedico::with(['tipoAntecedente', 'consulta'])
+        $antecedente = AntecedenteMedico::with(['tipoAntecedente', 'consulta', 'paciente'])
             ->findOrFail($id_antecedente);
+
+        Gate::authorize('view', $antecedente);
 
         return $this->successResponse(
             new AntecedenteResource($antecedente),
@@ -44,6 +53,7 @@ class AntecedenteMedicoController extends Controller
 
     public function registrarAntecedente(RegistrarAntecedenteRequest $request): JsonResponse
     {
+        Gate::authorize('manage', AntecedenteMedico::class);
         $data = $request->validated();
 
         if (empty($data['fch_antecedente'])) {
@@ -66,6 +76,7 @@ class AntecedenteMedicoController extends Controller
 
     public function actualizarAntecedente(ActualizarAntecedenteRequest $request, $id_antecedente): JsonResponse
     {
+        Gate::authorize('manage', AntecedenteMedico::class);
         $antecedente = AntecedenteMedico::findOrFail($id_antecedente);
         $antecedente->update($request->validated());
         $antecedente->load(['tipoAntecedente', 'consulta']);
@@ -78,6 +89,7 @@ class AntecedenteMedicoController extends Controller
 
     public function eliminarAntecedente($id_antecedente): JsonResponse
     {
+        Gate::authorize('manage', AntecedenteMedico::class);
         $antecedente = AntecedenteMedico::findOrFail($id_antecedente);
         $antecedente->delete();
 

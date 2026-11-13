@@ -18,6 +18,7 @@ use App\Models\RetencionReserva;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -49,7 +50,7 @@ class PagoController extends Controller
     public function descargarComprobante(Request $request, $id_pago)
     {
         $pago = Pago::with('reserva.paciente')->findOrFail($id_pago);
-        abort_unless($pago->reserva?->puedeSerVistaPor($request->user()), 403);
+        Gate::authorize('view', $pago);
         $ruta = $pago->url_com_pago;
         abort_unless($ruta && preg_match('#^comprobantes/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|pdf)$#i', $ruta)
             && Storage::disk('local')->exists($ruta), 404);
@@ -71,6 +72,7 @@ class PagoController extends Controller
     {
         $pago = Pago::with(['reserva.paciente.usuario', 'reserva.doctor.usuario', 'reserva.servicio', 'usuarioRevisor'])
             ->findOrFail($id_pago);
+        Gate::authorize('view', $pago);
 
         return $this->successResponse(new PagoResource($pago), 'Detalle del pago obtenido correctamente.');
     }
@@ -391,7 +393,7 @@ class PagoController extends Controller
             'usuarioRevisor',
         ])->findOrFail($id_pago);
 
-        abort_unless($pago->reserva?->puedeSerVistaPor($request->user()), 403, 'No tiene permiso para descargar este recibo.');
+        Gate::authorize('view', $pago);
 
         if ($pago->est_pago !== Pago::ESTADO_APROBADO) {
             throw ValidationException::withMessages([

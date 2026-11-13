@@ -14,6 +14,7 @@ use App\Models\HorarioBloqueado;
 use App\Services\DisponibilidadService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class HorarioController extends Controller
 {
@@ -21,6 +22,8 @@ class HorarioController extends Controller
     {
         // 1. Obtener datos validados
         $data = $request->validated();
+
+        Gate::authorize('manageForDoctor', [HorarioAtencion::class, (int) $data['id_doctor']]);
 
         // 2. Validar que no exista choque o solapamiento con otro horario activo del mismo doctor
         if (HorarioAtencion::existeSolapamiento($data['id_doctor'], $data['dia_sem_horario_atencion'], $data['hor_ini_horario_atencion'], $data['hor_fin_horario_atencion'])) {
@@ -131,11 +134,8 @@ class HorarioController extends Controller
 
     public function actualizarHorarioDoctor(ActualizarHorarioRequest $request, $id_horario_atencion)
     {
-        $horario = HorarioAtencion::find($id_horario_atencion);
-
-        if (!$horario) {
-            return $this->errorResponse("Horario de atención no encontrado.", 404);
-        }
+        $horario = HorarioAtencion::findOrFail($id_horario_atencion);
+        Gate::authorize('update', $horario);
 
         $data = $request->validated();
         $estado = $data['est_horario_atencion'] ?? $horario->est_horario_atencion;
@@ -172,11 +172,8 @@ class HorarioController extends Controller
 
     public function cambiarEstadoHorario($id_horario)
     {
-        $horario = HorarioAtencion::with('doctor')->find($id_horario);
-
-        if (!$horario) {
-            return $this->errorResponse("Horario de atención no encontrado.", 404);
-        }
+        $horario = HorarioAtencion::with('doctor')->findOrFail($id_horario);
+        Gate::authorize('update', $horario);
 
         // Si se va a desactivar, validar que ninguna reserva futura activa quede sin cobertura
         if ($horario->est_horario_atencion) {
@@ -210,6 +207,7 @@ class HorarioController extends Controller
     public function eliminarHorario($id_horario)
     {
         $horario = HorarioAtencion::findOrFail($id_horario);
+        Gate::authorize('update', $horario);
 
         if (!$horario->puedeEliminarse()) {
             return $this->errorResponse(
@@ -254,6 +252,8 @@ class HorarioController extends Controller
         $data = $request->validated();
         $idDoctor = (int) $data['id_doctor'];
         $horariosNuevos = $data['horarios'];
+
+        Gate::authorize('manageForDoctor', [HorarioAtencion::class, $idDoctor]);
 
         // 1. Validar solapamientos internos entre los turnos enviados en la petición
         $errorSolapamiento = HorarioAtencion::validarSolapamientoEnLista($horariosNuevos);

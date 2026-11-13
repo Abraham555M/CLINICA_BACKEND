@@ -118,7 +118,7 @@ class AuthController extends Controller
             return $this->errorResponse('Esta cuenta corresponde a un dependiente y debe ser gestionada desde la sesión del titular responsable.', 403);
         }
 
-        $usuario = User::with(['rol', 'genero', 'doctor', 'paciente'])
+        $usuario = User::with(['rol', 'genero', 'doctor', 'paciente', 'roles.permissions', 'permissions'])
             ->where('ema_usuario', $data['ema_usuario'])
             ->first();
 
@@ -134,12 +134,22 @@ class AuthController extends Controller
             return $this->errorResponse('Su cuenta se encuentra inactiva o suspendida. Comuníquese con la administración de la clínica.', 403);
         }
 
+        // Abilities para el token de Sanctum
+        $abilities = $usuario->esAdmin()
+            ? ['*']
+            : $usuario->getListaPermisos();
+
+        if (empty($abilities)) {
+            $abilities = ['*'];
+        }
+
         // El token expira en 24 horas (puedes ajustar el tiempo con addHours, addDays, etc.)
-        $token = $usuario->createToken('auth', ['*'], now()->addHours(24))->plainTextToken;
+        $token = $usuario->createToken('auth', $abilities, now()->addHours(24))->plainTextToken;
 
         return $this->successResponse([
-            'token'   => $token,
-            'usuario' => new UserResource($usuario),
+            'token'     => $token,
+            'abilities' => $abilities,
+            'usuario'   => new UserResource($usuario),
         ], 'Inicio de sesión exitoso.');
     }
 
@@ -256,6 +266,17 @@ class AuthController extends Controller
         return $this->successResponse(
             null,
             'Contraseña restablecida con éxito. Ya puedes iniciar sesión con tu nueva contraseña.'
+        );
+    }
+
+    public function me(Request $request)
+    {
+        $usuario = $request->user();
+        $usuario->loadMissing(['rol', 'genero', 'doctor', 'paciente', 'roles.permissions', 'permissions']);
+
+        return $this->successResponse(
+            new UserResource($usuario),
+            'Datos del usuario autenticado obtenidos con éxito.'
         );
     }
 
