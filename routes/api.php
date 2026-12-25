@@ -1,15 +1,21 @@
 <?php
 
 use App\Http\Controllers\Api\AntecedenteMedicoController;
+use App\Http\Controllers\Api\ArchivoClinicoController;
+use App\Http\Controllers\Api\AuditoriaController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConfiguracionController;
+use App\Http\Controllers\Api\ConsultaController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DoctorController;
 use App\Http\Controllers\Api\HorarioBloqueadoController;
 use App\Http\Controllers\Api\HorarioController;
 use App\Http\Controllers\Api\MedicamentoController;
+use App\Http\Controllers\Api\OdontogramaController;
 use App\Http\Controllers\Api\PacienteController;
 use App\Http\Controllers\Api\PagoController;
+use App\Http\Controllers\Api\ProcedimientoConsultaController;
+use App\Http\Controllers\Api\RecetaController;
 use App\Http\Controllers\Api\ReservaController;
 use App\Http\Controllers\Api\RolPermisoController;
 use App\Http\Controllers\Api\ServicioController;
@@ -46,6 +52,9 @@ Route::prefix('/configuracion')->group(function () {
     Route::get("/select-presentacion-medicamento", [ConfiguracionController::class, 'selectPresentacionMedicamento']);
     Route::get("/select-tipo-servicio", [ConfiguracionController::class, 'selectTipoServicio']);
     Route::get("/select-unidad-medida", [ConfiguracionController::class, 'selectUnidadMedida']);
+    Route::get("/select-pieza-dental", [ConfiguracionController::class, 'selectPiezaDental']);
+    Route::get("/select-condicion-dental", [ConfiguracionController::class, 'selectCondicionDental']);
+    Route::get("/select-tipo-archivo-clinico", [ConfiguracionController::class, 'selectTipoArchivoClinico']);
 });
 
 /*
@@ -241,6 +250,48 @@ Route::middleware('auth:sanctum')->prefix('/reserva')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
+| Consultas Médicas e Historia Clínica
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth:sanctum')->prefix('/consulta')->group(function () {
+    // Listado general administrativo
+    Route::get('/listar-consultas', [ConsultaController::class, 'listarConsultas'])
+        ->middleware('role:Administrador');
+
+    // Consultas del doctor autenticado
+    Route::get('/mis-consultas-doctor', [ConsultaController::class, 'misConsultasDoctor'])
+        ->middleware('role:Doctor');
+
+    // Consultas e historia clínica del paciente autenticado (y sus dependientes)
+    Route::middleware('role:Paciente')->group(function () {
+        Route::get('/mis-consultas', [ConsultaController::class, 'misConsultas']);
+        Route::get('/mi-historia-clinica', [ConsultaController::class, 'miHistoriaClinica']);
+    });
+
+    // Registro y ciclo clínico (Doctor de la reserva o Administrador, validado en ConsultaPolicy)
+    Route::middleware('role:Administrador,Doctor')->group(function () {
+        Route::post('/registrar-consulta', [ConsultaController::class, 'registrarConsulta']);
+        Route::put('/actualizar-consulta/{id_consulta}', [ConsultaController::class, 'actualizarConsulta'])
+            ->whereNumber('id_consulta');
+        Route::patch('/finalizar-consulta/{id_consulta}', [ConsultaController::class, 'finalizarConsulta'])
+            ->whereNumber('id_consulta');
+        Route::patch('/anular-consulta/{id_consulta}', [ConsultaController::class, 'anularConsulta'])
+            ->whereNumber('id_consulta');
+    });
+
+    // Detalle clínico e historia clínica consolidada (Protegidos por ConsultaPolicy)
+    Route::get('/obtener-consulta/{id_consulta}', [ConsultaController::class, 'obtenerConsulta'])
+        ->whereNumber('id_consulta');
+    Route::get('/por-reserva/{id_reserva}', [ConsultaController::class, 'obtenerPorReserva'])
+        ->whereNumber('id_reserva');
+    Route::get('/historia-clinica/{id_paciente}', [ConsultaController::class, 'historiaClinicaPaciente'])
+        ->whereNumber('id_paciente');
+    Route::get('/historia-clinica/{id_paciente}/pdf', [ConsultaController::class, 'descargarHistoriaClinicaPdf'])
+        ->whereNumber('id_paciente')->name('consulta.historia-clinica-pdf');
+});
+
+/*
+|--------------------------------------------------------------------------
 | Pagos y Caja
 |--------------------------------------------------------------------------
 */
@@ -274,7 +325,11 @@ Route::middleware('auth:sanctum')->prefix('/pago')->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth:sanctum')->prefix('/dashboard')->group(function () {
-    Route::get("/paciente", [DashboardController::class, 'dashboardPaciente'])->middleware('role:Paciente');
+    Route::get('/resumen', [DashboardController::class, 'resumen']);
+    Route::get('/admin', [DashboardController::class, 'dashboardAdmin'])->middleware('role:Administrador');
+    Route::get('/doctor', [DashboardController::class, 'dashboardDoctor'])->middleware('role:Doctor');
+    Route::get('/recepcionista', [DashboardController::class, 'dashboardRecepcionista'])->middleware('role:Administrador,Recepcionista');
+    Route::get('/paciente', [DashboardController::class, 'dashboardPaciente'])->middleware('role:Paciente');
 });
 
 /*
@@ -290,4 +345,14 @@ Route::middleware(['auth:sanctum', 'role:Administrador'])->prefix('/seguridad')-
     Route::delete('/roles/{id}', [RolPermisoController::class, 'eliminarRol'])->whereNumber('id');
     Route::get('/permisos', [RolPermisoController::class, 'listarPermisos']);
     Route::post('/usuarios/{id_usuario}/asignar-roles', [RolPermisoController::class, 'asignarRolUsuario'])->whereNumber('id_usuario');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Auditoria
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth:sanctum', 'role:Administrador'])->prefix('/auditoria')->group(function () {
+    Route::get('/', [AuditoriaController::class, 'listar'])->name('auditoria.listar');
+    Route::get('/{auditoria}', [AuditoriaController::class, 'mostrar'])->whereNumber('auditoria')->name('auditoria.mostrar');
 });

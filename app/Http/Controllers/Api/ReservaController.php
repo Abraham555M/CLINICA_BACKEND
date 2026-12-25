@@ -39,7 +39,7 @@ class ReservaController extends Controller
                 && (int) $retencion->id_usuario === (int) $request->user()->id_usuario, 403);
             Doctor::whereKey($retencion->id_doctor)->lockForUpdate()->firstOrFail();
             Paciente::whereKey($retencion->id_paciente)->lockForUpdate()->firstOrFail();
-            RetencionReserva::whereKey($id_retencion)->delete();
+            $retencion->delete();
         }, 3);
 
         return $this->successResponse(null, 'Retención liberada. Puede seleccionar otro horario.');
@@ -305,7 +305,7 @@ class ReservaController extends Controller
             if (now()->lt($fin)) {
                 throw ValidationException::withMessages(['fch_reserva' => 'Debe esperar hasta el fin del horario de la cita.']);
             }
-            if ($reserva->consultas()->exists()) {
+            if ($reserva->consultas()->where('est_consulta', '!=', \App\Models\Consulta::ESTADO_ANULADA)->exists()) {
                 throw ValidationException::withMessages(['est_reserva' => 'La reserva ya tiene una consulta clÃ­nica registrada.']);
             }
             $reserva->update(['est_reserva' => Reserva::ESTADO_NO_ASISTIO]);

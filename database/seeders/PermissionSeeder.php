@@ -64,6 +64,12 @@ class PermissionSeeder extends Seeder
             'antecedentes.gestionar',
             'antecedentes.mis-antecedentes',
 
+            // Módulo: Consultas e Historia Clínica
+            'consultas.listar',
+            'consultas.gestionar',
+            'consultas.mis-consultas',
+            'consultas.historia-clinica',
+
             // Módulo: Roles y Seguridad
             'roles.gestionar',
         ];
@@ -96,6 +102,8 @@ class PermissionSeeder extends Seeder
             'pacientes.listar',
             'medicamentos.listar',
             'antecedentes.gestionar',
+            'consultas.gestionar',
+            'consultas.historia-clinica',
         ]);
 
         // Recepcionista
@@ -126,6 +134,8 @@ class PermissionSeeder extends Seeder
             'pacientes.mi-perfil',
             'doctores.listar',
             'antecedentes.mis-antecedentes',
+            'consultas.mis-consultas',
+            'consultas.historia-clinica',
         ]);
 
         // 5. Sincronizar todos los usuarios existentes según su id_rol actual

@@ -15,8 +15,8 @@ return new class extends Migration
             $table->id("id_consulta");
             $table->date("fch_consulta");
             $table->text("mot_consulta");
-            $table->string("dig_consulta");
-            $table->string("tra_consulta");
+            $table->text("dig_consulta")->nullable();
+            $table->text("tra_consulta")->nullable();
             $table->text("obs_consulta")->nullable();
             $table->tinyInteger("est_consulta")->default(1); 
 
