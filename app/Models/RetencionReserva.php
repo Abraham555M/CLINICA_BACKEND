@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
 class RetencionReserva extends Model
 {
-    use HasUuids;
+    use Auditable, HasUuids;
 
     protected $table = 'retencion_reserva';
 

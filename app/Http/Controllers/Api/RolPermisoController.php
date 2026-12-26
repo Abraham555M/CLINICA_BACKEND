@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AuditoriaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -80,7 +81,8 @@ class RolPermisoController extends Controller
             ]);
 
             if (! empty($validated['permisos'])) {
-                $nuevoRol->syncPermissions($validated['permisos']);
+                app(AuditoriaService::class)->relacion($nuevoRol, 'permissions',
+                    fn () => $nuevoRol->syncPermissions($validated['permisos']));
             }
 
             return $nuevoRol;
@@ -123,7 +125,8 @@ class RolPermisoController extends Controller
             }
 
             if (isset($validated['permisos'])) {
-                $rol->syncPermissions($validated['permisos']);
+                app(AuditoriaService::class)->relacion($rol, 'permissions',
+                    fn () => $rol->syncPermissions($validated['permisos']));
             }
         });
 
@@ -191,22 +194,26 @@ class RolPermisoController extends Controller
         ]);
 
         $usuario = User::findOrFail($id_usuario);
-        $usuario->syncRoles($request->roles);
+        DB::transaction(function () use ($usuario, $request) {
+            app(AuditoriaService::class)->relacion($usuario, 'roles', function () use ($usuario, $request) {
+                $usuario->syncRoles($request->roles);
 
-        // Actualizar id_rol legacy si coincide con un rol base
-        $rolPrincipal = $usuario->roles()->first();
-        if ($rolPrincipal) {
-            $idLegacy = match ($rolPrincipal->name) {
-                'Administrador' => 1,
-                'Doctor'        => 2,
-                'Recepcionista' => 3,
-                'Paciente'      => 4,
-                default         => null,
-            };
-            if ($idLegacy) {
-                $usuario->update(['id_rol' => $idLegacy]);
-            }
-        }
+                // Actualizar id_rol legacy si coincide con un rol base.
+                $rolPrincipal = $usuario->roles()->first();
+                if ($rolPrincipal) {
+                    $idLegacy = match ($rolPrincipal->name) {
+                        'Administrador' => 1,
+                        'Doctor' => 2,
+                        'Recepcionista' => 3,
+                        'Paciente' => 4,
+                        default => null,
+                    };
+                    if ($idLegacy) {
+                        $usuario->update(['id_rol' => $idLegacy]);
+                    }
+                }
+            });
+        });
 
         return $this->successResponse([
             'id_usuario'      => $usuario->id_usuario,

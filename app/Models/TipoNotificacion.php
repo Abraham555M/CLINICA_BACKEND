@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 
 class TipoNotificacion extends Model
 {
+    use Auditable;
+
     protected $table = 'tipo_notificacion';
     
     protected $primaryKey = 'id_tipo_notificacion';

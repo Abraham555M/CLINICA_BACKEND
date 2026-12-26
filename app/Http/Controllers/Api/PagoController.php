@@ -15,6 +15,7 @@ use App\Http\Resources\ReservaResource;
 use App\Models\Pago;
 use App\Models\Reserva;
 use App\Models\RetencionReserva;
+use App\Services\AuditoriaService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,8 @@ class PagoController extends Controller
         }
         $ruta = $request->file('comprobante')->store('comprobantes', 'local');
         abort_unless($ruta, 500, 'No se pudo guardar el comprobante.');
+
+        app(AuditoriaService::class)->registrar($retencion ?? $pago, 'SUBIR_COMPROBANTE', nuevo: ['comprobante' => $ruta]);
 
         return $this->successResponse(['url_com_pago' => $ruta], 'Comprobante cargado. Envíe esta ruta al registrar o corregir el pago.', 201);
     }

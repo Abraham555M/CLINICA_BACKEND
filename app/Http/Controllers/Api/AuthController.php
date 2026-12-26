@@ -14,6 +14,7 @@ use App\Models\Rol;
 use App\Models\User;
 use App\Notifications\PacienteBienvenidaNotification;
 use App\Notifications\RecuperarPasswordNotification;
+use App\Services\AuditoriaService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -104,6 +105,8 @@ class AuthController extends Controller
 
         $usuario->notify(new PacienteBienvenidaNotification($plainToken));
 
+        app(AuditoriaService::class)->registrar($usuario, 'REENVIAR_ACTIVACION');
+
         return $this->successResponse(
             null,
             'Se ha enviado un nuevo enlace de activación a tu correo electrónico.'
@@ -115,6 +118,9 @@ class AuthController extends Controller
         $data = $request->validated();
 
         if (str_ends_with($data['ema_usuario'], '@clinica.local')) {
+            app(AuditoriaService::class)->registrar(new User, 'LOGIN_FALLIDO', contexto: [
+                'motivo' => 'cuenta_dependiente', 'identificador' => $data['ema_usuario'],
+            ]);
             return $this->errorResponse('Esta cuenta corresponde a un dependiente y debe ser gestionada desde la sesión del titular responsable.', 403);
         }
 
@@ -123,14 +129,19 @@ class AuthController extends Controller
             ->first();
 
         if (!$usuario || !Hash::check($data['pas_usuario'], $usuario->pas_usuario)) {
+            app(AuditoriaService::class)->registrar($usuario ?? new User, 'LOGIN_FALLIDO', contexto: [
+                'motivo' => 'credenciales_invalidas', 'identificador' => $data['ema_usuario'],
+            ]);
             return $this->errorResponse('Las credenciales proporcionadas son incorrectas.', 401);
         }
 
         if ($usuario->est_usuario === User::ESTADO_PENDIENTE) {
+            app(AuditoriaService::class)->registrar($usuario, 'LOGIN_FALLIDO', contexto: ['motivo' => 'cuenta_pendiente']);
             return $this->errorResponse('Su cuenta se encuentra pendiente de activación. Por favor, revise su correo o solicite un nuevo enlace de activación.', 403);
         }
 
         if ($usuario->est_usuario === User::ESTADO_INACTIVO) {
+            app(AuditoriaService::class)->registrar($usuario, 'LOGIN_FALLIDO', contexto: ['motivo' => 'cuenta_inactiva']);
             return $this->errorResponse('Su cuenta se encuentra inactiva o suspendida. Comuníquese con la administración de la clínica.', 403);
         }
 
@@ -145,6 +156,8 @@ class AuthController extends Controller
 
         // El token expira en 24 horas (puedes ajustar el tiempo con addHours, addDays, etc.)
         $token = $usuario->createToken('auth', $abilities, now()->addHours(24))->plainTextToken;
+
+        app(AuditoriaService::class)->registrar($usuario, 'LOGIN', actor: $usuario);
 
         return $this->successResponse([
             'token'     => $token,
@@ -223,6 +236,8 @@ class AuthController extends Controller
         // Enviar correo con el enlace de restablecimiento
         $usuario->notify(new RecuperarPasswordNotification($plainToken));
 
+        app(AuditoriaService::class)->registrar($usuario, 'RECUPERAR_PASSWORD');
+
         return $this->successResponse(
             [
                 'token' => $plainToken,
@@ -283,6 +298,8 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
+
+        app(AuditoriaService::class)->registrar($request->user(), 'LOGOUT', actor: $request->user());
 
         return $this->successResponse(null, 'Sesión cerrada con éxito.');
     }

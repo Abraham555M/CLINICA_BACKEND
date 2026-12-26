@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\AuditoriaService;
+use App\Traits\Auditable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -15,6 +17,8 @@ use Spatie\Permission\Traits\HasRoles;
 #[Hidden(['pas_usuario', 'remember_token'])]
 class User extends Authenticatable
 {
+    use Auditable;
+
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable, HasRoles;
 
@@ -60,7 +64,7 @@ class User extends Authenticatable
                     try {
                         $rol = \Spatie\Permission\Models\Role::where('name', $nombreRol)->first();
                         if ($rol && ! $user->hasRole($nombreRol)) {
-                            $user->assignRole($rol);
+                            app(AuditoriaService::class)->relacion($user, 'roles', fn () => $user->assignRole($rol));
                         }
                     } catch (\Throwable $e) {
                         // Silenciar en caso de que la tabla de permisos no estǸ migrada
@@ -95,7 +99,7 @@ class User extends Authenticatable
             if ($nombreRol) {
                 $rol = \Spatie\Permission\Models\Role::where('name', $nombreRol)->first();
                 if ($rol) {
-                    $this->assignRole($rol);
+                    app(AuditoriaService::class)->relacion($this, 'roles', fn () => $this->assignRole($rol));
                     $permisos = $this->getAllPermissions()->pluck('name')->values()->toArray();
                 }
             }

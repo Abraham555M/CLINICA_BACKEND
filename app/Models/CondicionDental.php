@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 
 class CondicionDental extends Model
 {
+    use Auditable;
+
     protected $table = 'condicion_dental';
     
     protected $primaryKey = 'id_condicion_dental';

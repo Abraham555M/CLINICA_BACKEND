@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 
 class Paciente extends Model
 {
+    use Auditable;
+
     protected $table = 'paciente';
     
     protected $primaryKey = 'id_paciente';
@@ -41,6 +44,23 @@ class Paciente extends Model
     public function reservas()
     {
         return $this->hasMany(Reserva::class, 'id_paciente', 'id_paciente');
+    }
+
+    public function consultas()
+    {
+        return $this->hasManyThrough(
+            Consulta::class,
+            Reserva::class,
+            'id_paciente',
+            'id_reserva',
+            'id_paciente',
+            'id_reserva'
+        );
+    }
+
+    public function odontogramaRegistros()
+    {
+        return $this->hasMany(OdontrogramaRegistro::class, 'id_paciente', 'id_paciente');
     }
 
     public function perteneceA(User $usuario): bool

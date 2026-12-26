@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 
 class HorarioBloqueado extends Model
 {
+    use Auditable;
+
     protected $table = 'horario_bloqueado';
 
     protected $primaryKey = 'id_horario_bloqueado';

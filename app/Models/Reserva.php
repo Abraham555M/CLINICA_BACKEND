@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use App\Notifications\ReservaConfirmadaNotification;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class Reserva extends Model
 {
-    use SoftDeletes;
+    use Auditable, SoftDeletes;
 
     public const ESTADO_PENDIENTE = 1;
 
@@ -72,6 +73,13 @@ class Reserva extends Model
     public function consultas()
     {
         return $this->hasMany(Consulta::class, 'id_reserva', 'id_reserva');
+    }
+
+    public function consultaActiva()
+    {
+        return $this->hasOne(Consulta::class, 'id_reserva', 'id_reserva')
+            ->where('est_consulta', '!=', Consulta::ESTADO_ANULADA)
+            ->latestOfMany('id_consulta');
     }
 
     public function pago()

@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use App\Models\AntecedenteMedico;
+use App\Models\Consulta;
 use App\Models\HorarioAtencion;
 use App\Models\Pago;
 use App\Models\Reserva;
+use App\Observers\AuditoriaObserver;
 use App\Policies\AntecedenteMedicoPolicy;
+use App\Policies\ConsultaPolicy;
 use App\Policies\HorarioPolicy;
 use App\Policies\PagoPolicy;
 use App\Policies\ReservaPolicy;
@@ -21,7 +24,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(AuditoriaObserver::class);
     }
 
     /**
@@ -31,9 +34,14 @@ class AppServiceProvider extends ServiceProvider
     {
         Schema::defaultStringLength(191);
 
+        // Los modelos del paquete no pueden incorporar nuestro trait.
+        config('permission.models.role')::observe(AuditoriaObserver::class);
+        config('permission.models.permission')::observe(AuditoriaObserver::class);
+
         Gate::policy(Reserva::class, ReservaPolicy::class);
         Gate::policy(Pago::class, PagoPolicy::class);
         Gate::policy(HorarioAtencion::class, HorarioPolicy::class);
         Gate::policy(AntecedenteMedico::class, AntecedenteMedicoPolicy::class);
+        Gate::policy(Consulta::class, ConsultaPolicy::class);
     }
 }

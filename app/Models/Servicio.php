@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Servicio extends Model
 {
-    use SoftDeletes;
+    use Auditable, SoftDeletes;
 
     protected $table = 'servicio';
     
@@ -60,8 +61,13 @@ class Servicio extends Model
         return $this->reservas()->exists();
     }
 
+    public function tieneProcedimientos(): bool
+    {
+        return $this->procedimientoConsultas()->exists();
+    }
+
     public function puedeEliminarse(): bool
     {
-        return !$this->asignadoADoctor() && !$this->tieneReservas();
+        return !$this->asignadoADoctor() && !$this->tieneReservas() && !$this->tieneProcedimientos();
     }
 }

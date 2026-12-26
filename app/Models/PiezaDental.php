@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use App\Enums\TipoPiezaDental;
 use Illuminate\Database\Eloquent\Model;
 
 class PiezaDental extends Model
 {
+    use Auditable;
+
     protected $table = 'pieza_dental';
     
     protected $primaryKey = 'id_pieza_dental';
@@ -25,5 +28,9 @@ class PiezaDental extends Model
 
     public function odontogramaRegistros(){
         return $this->hasMany(OdontrogramaRegistro::class, 'id_pieza_dental', 'id_pieza_dental');
+    }
+
+    public function procedimientoConsultas(){
+        return $this->hasMany(ProcedimientoConsulta::class, 'id_pieza_dental', 'id_pieza_dental');
     }
 }

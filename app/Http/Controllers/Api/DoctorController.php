@@ -10,6 +10,7 @@ use App\Models\Doctor;
 use App\Models\Rol;
 use App\Models\User;
 use App\Notifications\DoctorBienvenidaNotification;
+use App\Services\AuditoriaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -153,7 +154,8 @@ class DoctorController extends Controller
             ]);
 
             if (!empty($data['ids_servicio'])) {
-                $doctor->servicios()->attach($data['ids_servicio']);
+                app(AuditoriaService::class)->relacion($doctor, 'servicios',
+                    fn () => $doctor->servicios()->attach($data['ids_servicio']));
             }
 
             // Registrar token de activación en password_reset_tokens
@@ -217,7 +219,8 @@ class DoctorController extends Controller
             $doctor->update($doctorData);
 
             if (isset($data['ids_servicio'])) {
-                $doctor->servicios()->sync($data['ids_servicio']);
+                app(AuditoriaService::class)->relacion($doctor, 'servicios',
+                    fn () => $doctor->servicios()->sync($data['ids_servicio']));
             }
         });
 
