@@ -45,6 +45,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('odontrograma_registros');
+        Schema::dropIfExists('odontrograma_registro');
     }
 };
