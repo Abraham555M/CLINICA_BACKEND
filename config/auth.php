@@ -42,6 +42,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        // Spatie necesita resolver el modelo de usuario también durante una
+        // petición autenticada por Sanctum (listado y eliminación de roles).
+        'sanctum' => [
+            'driver' => 'sanctum',
+            'provider' => 'users',
+        ],
     ],
 
     /*

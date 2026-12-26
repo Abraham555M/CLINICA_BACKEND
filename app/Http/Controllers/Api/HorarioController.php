@@ -274,7 +274,8 @@ class HorarioController extends Controller
 
         // 3. Reemplazar los horarios bajo transacción
         DB::transaction(function () use ($idDoctor, $horariosNuevos) {
-            HorarioAtencion::where('id_doctor', $idDoctor)->delete();
+            HorarioAtencion::where('id_doctor', $idDoctor)
+                ->eachById(fn (HorarioAtencion $horario) => $horario->delete(), 100, 'id_horario_atencion');
 
             foreach ($horariosNuevos as $h) {
                 HorarioAtencion::create([
