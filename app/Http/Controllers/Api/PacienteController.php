@@ -153,7 +153,11 @@ class PacienteController extends Controller
         $data = $request->validated();
 
         // 1. Obtener ID del Rol "Paciente" de forma segura
-        $idRolPaciente = Rol::where('nom_rol', 'Paciente')->value('id_rol') ?? $data['id_rol'];
+        $idRolPaciente = Rol::where('nom_rol', 'Paciente')->value('id_rol') ?? ($data['id_rol'] ?? null);
+
+        if (!$idRolPaciente) {
+            return $this->errorResponse('El rol Paciente no se encuentra configurado en el sistema.', 500);
+        }
 
         $paciente = DB::transaction(function () use ($data, $idRolPaciente) {
             $usuario = User::create([
@@ -172,7 +176,7 @@ class PacienteController extends Controller
                 'tel_paciente'           => $data['tel_paciente'],
                 'fch_nac_paciente'       => $data['fch_nac_paciente'],
                 'sld_fav_paciente'       => $data['sld_fav_paciente'] ?? 0.00,
-                'id_usuario_responsable' => auth()->id() ?? $usuario->id_usuario,
+                'id_usuario_responsable' => $data['id_usuario_responsable'] ?? $usuario->id_usuario,
             ]);
         });
 

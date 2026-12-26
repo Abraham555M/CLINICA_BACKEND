@@ -16,6 +16,17 @@ class ActualizarPacienteRequest extends FormRequest
         return true;
     }
 
+    private ?Paciente $pacienteModel = null;
+
+    /**
+     * Preparar datos y validar existencia del paciente antes de las reglas.
+     */
+    protected function prepareForValidation(): void
+    {
+        $idPaciente = $this->route('id_paciente');
+        $this->pacienteModel = Paciente::findOrFail($idPaciente);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -23,9 +34,9 @@ class ActualizarPacienteRequest extends FormRequest
      */
     public function rules(): array
     {
-        $idPaciente = $this->route('id_paciente');
-        $paciente = Paciente::find($idPaciente);
-        $idUsuario = $paciente?->id_usuario;
+        $paciente = $this->pacienteModel ?? Paciente::findOrFail($this->route('id_paciente'));
+        $idPaciente = $paciente->id_paciente;
+        $idUsuario = $paciente->id_usuario;
 
         return [
             // Datos de usuario

@@ -32,10 +32,33 @@ class UserResource extends JsonResource
                     'nom_rol' => $this->rol->nom_rol,
                 ];
             }),
+            'genero'      => $this->whenLoaded('genero', function () {
+                return $this->genero ? [
+                    'id_genero'  => $this->genero->id_genero,
+                    'nom_genero' => $this->genero->nom_genero,
+                ] : null;
+            }),
             'roles'       => $roles->values(),
             'permisos'    => $this->getListaPermisos(),
             'id_doctor'   => $this->doctor?->id_doctor,
             'id_paciente' => $this->paciente?->id_paciente,
+            'doctor'      => $this->whenLoaded('doctor', function () {
+                return $this->doctor ? [
+                    'id_doctor'      => $this->doctor->id_doctor,
+                    'cop_num_doctor' => $this->doctor->cop_num_doctor,
+                    'bio_doctor'     => $this->doctor->bio_doctor,
+                    'img_doctor'     => $this->doctor->img_doctor,
+                ] : null;
+            }),
+            'paciente'    => $this->whenLoaded('paciente', function () {
+                return $this->paciente ? [
+                    'id_paciente'      => $this->paciente->id_paciente,
+                    'tel_paciente'     => $this->paciente->tel_paciente,
+                    'fch_nac_paciente' => $this->paciente->fch_nac_paciente?->format('Y-m-d'),
+                    'sld_fav_paciente' => $this->paciente->sld_fav_paciente,
+                ] : null;
+            }),
+            'created_at'  => $this->created_at?->toISOString(),
         ];
     }
 }

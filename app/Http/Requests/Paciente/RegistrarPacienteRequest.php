@@ -25,7 +25,7 @@ class RegistrarPacienteRequest extends FormRequest
         return [
             // Datos de usuario
             'id_genero'     => ['required', 'exists:genero,id_genero'],
-            'id_rol'        => ['required', 'exists:rol,id_rol'],
+            'id_rol'        => ['nullable', 'exists:rol,id_rol'],
             'nom_usuario'   => ['required', 'string', 'max:200'],
             'ape_usuario'   => ['required', 'string', 'max:200'],
             'doc_usuario'   => ['required', 'string', 'size:8', 'regex:/^[0-9A-Za-z]+$/', 'unique:usuario,doc_usuario'],
@@ -33,9 +33,10 @@ class RegistrarPacienteRequest extends FormRequest
             'pas_usuario'   => ['required', 'string', 'min:8', 'confirmed'], 
             
             // Datos de Paciente
-            'tel_paciente'      => ['unique:paciente,tel_paciente', 'required', 'string', 'size:9', 'regex:/^9\d{8}$/'],
-            'fch_nac_paciente'  => ['required', 'date', 'before:today', 'before_or_equal:' . now()->subYears(18)->format('Y-m-d')],
-            'sld_fav_paciente'  => ['nullable', 'decimal:0,2', 'min:0'],
+            'tel_paciente'           => ['unique:paciente,tel_paciente', 'required', 'string', 'size:9', 'regex:/^9\d{8}$/'],
+            'fch_nac_paciente'       => ['required', 'date', 'before:today', 'before_or_equal:' . now()->subYears(18)->format('Y-m-d')],
+            'sld_fav_paciente'       => ['nullable', 'decimal:0,2', 'min:0'],
+            'id_usuario_responsable' => ['nullable', 'exists:usuario,id_usuario'],
         ];
     }
 
@@ -88,6 +89,8 @@ class RegistrarPacienteRequest extends FormRequest
 
             'sld_fav_paciente.decimal'  => 'El saldo a favor debe tener hasta 2 decimales.',
             'sld_fav_paciente.min'      => 'El saldo a favor no puede ser negativo.',
+
+            'id_usuario_responsable.exists' => 'El usuario responsable seleccionado no es válido.',
         ];
     }
 }
