@@ -234,14 +234,34 @@ class DoctorController extends Controller
 
     public function eliminarDoctor($id_doctor)
     {
-        $doctor = Doctor::findOrFail($id_doctor);
+        $eliminado = DB::transaction(function () use ($id_doctor) {
+            $doctor = Doctor::with('usuario')->whereKey($id_doctor)->lockForUpdate()->firstOrFail();
 
-        if (!$doctor->puedeEliminarse()) {
+            if (! $doctor->puedeEliminarse()) {
+                return false;
+            }
+
+            $usuario = $doctor->usuario;
+
+            $doctor->delete();
+
+            if ($usuario) {
+                $usuario->update(['est_usuario' => User::ESTADO_INACTIVO]);
+                $usuario->tokens()->delete();
+                DB::table('password_reset_tokens')
+                    ->where('ema_usuario', $usuario->ema_usuario)
+                    ->delete();
+            }
+
+            return true;
+        }, 3);
+
+        if (! $eliminado) {
             return $this->errorResponse(
-                'No se puede eliminar el doctor porque tiene horarios o reservas activas.', 409
+                'No se puede eliminar el doctor porque tiene horarios activos, reservas activas o consultas en curso.',
+                409
             );
         }
-        $doctor->delete();
 
         return $this->successResponse(null, 'Doctor eliminado con éxito.');
     }

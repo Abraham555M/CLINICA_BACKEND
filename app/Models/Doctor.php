@@ -58,6 +58,11 @@ class Doctor extends Model
         return $this->hasMany(Reserva::class, 'id_doctor', 'id_doctor');
     }
 
+    public function retencionesReserva()
+    {
+        return $this->hasMany(RetencionReserva::class, 'id_doctor', 'id_doctor');
+    }
+
     // Métodos complementarios
     public function tieneHorarioActivo(): bool
     {
@@ -66,9 +71,37 @@ class Doctor extends Model
                     ->exists();
     }
 
+    public function tieneReservasActivas(): bool
+    {
+        $tieneReservas = $this->reservas()
+            ->whereIn('est_reserva', [
+                Reserva::ESTADO_PENDIENTE,
+                Reserva::ESTADO_CONFIRMADA,
+                Reserva::ESTADO_PENDIENTE_SUBSANACION,
+            ])
+            ->exists();
+
+        if ($tieneReservas) {
+            return true;
+        }
+
+        return $this->retencionesReserva()
+            ->where('vence_en', '>', now())
+            ->exists();
+    }
+
+    public function tieneConsultasEnCurso(): bool
+    {
+        return Consulta::delDoctor($this->id_doctor)
+            ->where('est_consulta', Consulta::ESTADO_EN_CURSO)
+            ->exists();
+    }
+
     public function puedeEliminarse(): bool
     {
-        return !$this->tieneHorarioActivo();
+        return ! $this->tieneHorarioActivo()
+            && ! $this->tieneReservasActivas()
+            && ! $this->tieneConsultasEnCurso();
     }
 
     /**
