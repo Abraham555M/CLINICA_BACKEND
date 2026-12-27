@@ -294,6 +294,36 @@ Route::middleware('auth:sanctum')->prefix('/consulta')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
+| Recetas Médicas
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth:sanctum')->prefix('/receta')->group(function () {
+    // Recetas del paciente autenticado y sus dependientes
+    Route::get('/mis-recetas', [RecetaController::class, 'misRecetas'])
+        ->middleware('role:Paciente');
+
+    // Lectura y PDF protegidos por RecetaPolicy (Admin, Doctor o Paciente dueño/responsable)
+    Route::get('/por-paciente/{id_paciente}', [RecetaController::class, 'listarPorPaciente'])
+        ->whereNumber('id_paciente');
+    Route::get('/por-consulta/{id_consulta}', [RecetaController::class, 'obtenerPorConsulta'])
+        ->whereNumber('id_consulta');
+    Route::get('/obtener-receta/{id_receta}', [RecetaController::class, 'obtenerReceta'])
+        ->whereNumber('id_receta');
+    Route::get('/descargar-pdf/{id_receta}', [RecetaController::class, 'descargarPdf'])
+        ->whereNumber('id_receta')->name('receta.descargar-pdf');
+
+    // Emisión y mantenimiento clínico (Doctor de la consulta en curso o Administrador)
+    Route::middleware('role:Administrador,Doctor')->group(function () {
+        Route::post('/registrar-receta', [RecetaController::class, 'registrarReceta']);
+        Route::put('/actualizar-receta/{id_receta}', [RecetaController::class, 'actualizarReceta'])
+            ->whereNumber('id_receta');
+        Route::patch('/anular-receta/{id_receta}', [RecetaController::class, 'anularReceta'])
+            ->whereNumber('id_receta');
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
 | Pagos y Caja
 |--------------------------------------------------------------------------
 */

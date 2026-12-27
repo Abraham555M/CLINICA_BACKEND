@@ -6,12 +6,14 @@ use App\Models\AntecedenteMedico;
 use App\Models\Consulta;
 use App\Models\HorarioAtencion;
 use App\Models\Pago;
+use App\Models\Receta;
 use App\Models\Reserva;
 use App\Observers\AuditoriaObserver;
 use App\Policies\AntecedenteMedicoPolicy;
 use App\Policies\ConsultaPolicy;
 use App\Policies\HorarioPolicy;
 use App\Policies\PagoPolicy;
+use App\Policies\RecetaPolicy;
 use App\Policies\ReservaPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -46,11 +48,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(HorarioAtencion::class, HorarioPolicy::class);
         Gate::policy(AntecedenteMedico::class, AntecedenteMedicoPolicy::class);
         Gate::policy(Consulta::class, ConsultaPolicy::class);
+        Gate::policy(Receta::class, RecetaPolicy::class);
 
         $this->configureRateLimiting();
     }
 
-    private function configureRateLimiting()
+    private function configureRateLimiting(): void
     {
         $normalizarEmail = fn (Request $request): string => strtolower(trim((string) $request->input('ema_usuario', '')));
 
