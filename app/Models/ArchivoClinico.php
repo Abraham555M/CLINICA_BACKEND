@@ -20,6 +20,9 @@ class ArchivoClinico extends Model
         'nom_archivo',
         'url_archivo',
         'tip_archivo',
+        'des_archivo',
+        'tam_archivo',
+        'mime_archivo',
         'fch_crg_archivo',
         'id_consulta',
     ];
@@ -27,6 +30,7 @@ class ArchivoClinico extends Model
     protected $casts = [
         'tip_archivo' => TipoArchivoClinico::class,
         'fch_crg_archivo' => 'date',
+        'tam_archivo' => 'integer',
     ];
 
     public function consulta()

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\AntecedenteMedico;
+use App\Models\ArchivoClinico;
 use App\Models\Consulta;
 use App\Models\HorarioAtencion;
 use App\Models\Pago;
@@ -10,6 +11,7 @@ use App\Models\Receta;
 use App\Models\Reserva;
 use App\Observers\AuditoriaObserver;
 use App\Policies\AntecedenteMedicoPolicy;
+use App\Policies\ArchivoClinicoPolicy;
 use App\Policies\ConsultaPolicy;
 use App\Policies\HorarioPolicy;
 use App\Policies\PagoPolicy;
@@ -49,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(AntecedenteMedico::class, AntecedenteMedicoPolicy::class);
         Gate::policy(Consulta::class, ConsultaPolicy::class);
         Gate::policy(Receta::class, RecetaPolicy::class);
+        Gate::policy(ArchivoClinico::class, ArchivoClinicoPolicy::class);
 
         $this->configureRateLimiting();
     }

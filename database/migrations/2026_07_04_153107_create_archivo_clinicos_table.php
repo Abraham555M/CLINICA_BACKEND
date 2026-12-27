@@ -17,6 +17,9 @@ return new class extends Migration
             $table->text("url_archivo"); 
             $table->date("fch_crg_archivo");
             $table->string("tip_archivo"); // Tipo de archivo: imagen, pdf, laboratorio 
+            $table->text("des_archivo")->nullable();
+            $table->unsignedBigInteger("tam_archivo")->nullable();
+            $table->string("mime_archivo", 100)->nullable();
             
             $table->foreignId("id_consulta")
                 ->constrained(table: "consulta", column: "id_consulta")

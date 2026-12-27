@@ -324,6 +324,32 @@ Route::middleware('auth:sanctum')->prefix('/receta')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
+| Archivos Clínicos
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth:sanctum')->prefix('/archivo-clinico')->group(function () {
+    // Lectura y descarga privada protegidas por ArchivoClinicoPolicy
+    Route::get('/por-consulta/{id_consulta}', [ArchivoClinicoController::class, 'listarPorConsulta'])
+        ->whereNumber('id_consulta');
+    Route::get('/por-paciente/{id_paciente}', [ArchivoClinicoController::class, 'listarPorPaciente'])
+        ->whereNumber('id_paciente');
+    Route::get('/obtener-archivo/{id_archivo_clinico}', [ArchivoClinicoController::class, 'obtenerArchivo'])
+        ->whereNumber('id_archivo_clinico');
+    Route::get('/descargar/{id_archivo_clinico}', [ArchivoClinicoController::class, 'descargarArchivo'])
+        ->whereNumber('id_archivo_clinico')->name('archivo-clinico.descargar');
+
+    // Carga, edición de metadatos y eliminación lógica (Doctor de la consulta en curso o Administrador)
+    Route::middleware('role:Administrador,Doctor')->group(function () {
+        Route::post('/subir-archivo', [ArchivoClinicoController::class, 'subirArchivo']);
+        Route::put('/actualizar/{id_archivo_clinico}', [ArchivoClinicoController::class, 'actualizarArchivo'])
+            ->whereNumber('id_archivo_clinico');
+        Route::delete('/eliminar/{id_archivo_clinico}', [ArchivoClinicoController::class, 'eliminarArchivo'])
+            ->whereNumber('id_archivo_clinico');
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
 | Pagos y Caja
 |--------------------------------------------------------------------------
 */

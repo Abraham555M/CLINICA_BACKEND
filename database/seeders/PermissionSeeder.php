@@ -70,6 +70,14 @@ class PermissionSeeder extends Seeder
             'consultas.mis-consultas',
             'consultas.historia-clinica',
 
+            // Módulo: Recetas Médicas
+            'recetas.ver',
+            'recetas.gestionar',
+
+            // Módulo: Archivos Clínicos
+            'archivos-clinicos.ver',
+            'archivos-clinicos.gestionar',
+
             // Módulo: Roles y Seguridad
             'roles.gestionar',
         ];
@@ -103,7 +111,11 @@ class PermissionSeeder extends Seeder
             'medicamentos.listar',
             'antecedentes.gestionar',
             'consultas.gestionar',
-            'consultas.historia-clinica',
+            'consultas.historia-clinica',            
+            'recetas.ver',
+            'recetas.gestionar',
+            'archivos-clinicos.ver',
+            'archivos-clinicos.gestionar'
         ]);
 
         // Recepcionista
@@ -121,7 +133,7 @@ class PermissionSeeder extends Seeder
             'pacientes.listar',
             'pacientes.gestionar',
             'doctores.listar',
-            'medicamentos.listar',
+            'medicamentos.listar'
         ]);
 
         // Paciente
@@ -136,6 +148,8 @@ class PermissionSeeder extends Seeder
             'antecedentes.mis-antecedentes',
             'consultas.mis-consultas',
             'consultas.historia-clinica',
+            'recetas.ver',
+            'archivos-clinicos.ver'
         ]);
 
         // 5. Sincronizar todos los usuarios existentes según su id_rol actual
