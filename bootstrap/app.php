@@ -12,6 +12,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\ForceJsonResponse;
 use Illuminate\Auth\AccessDeniedException;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Spatie\Permission\Exceptions\UnauthorizedException;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -60,6 +61,23 @@ return Application::configure(basePath: dirname(__DIR__))
                     'message' => 'Los datos proporcionados no son válidos.',
                     'errors'  => $e->errors()
                 ], 422);
+            }
+        });
+
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if ($request->is('api/*')) {
+                $headers = $e->getHeaders();
+                $retryAfter = isset($headers['Retry-After']) ? (int) $headers['Retry-After'] : null;
+
+                $tiempo = $retryAfter && $retryAfter >= 60
+                    ? ceil($retryAfter / 60) . ' minuto(s)'
+                    : ($retryAfter ? "{$retryAfter} segundo(s)" : 'unos momentos');
+
+                return response()->json([
+                    'success' => false,
+                    'message' => "Demasiados intentos. Por favor, intenta nuevamente en {$tiempo}.",
+                    'errors'  => null,
+                ], 429, $headers);
             }
         });
 

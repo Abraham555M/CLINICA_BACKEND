@@ -27,15 +27,17 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 Route::prefix('/auth')->group(function () {
-    Route::post("/login", [AuthController::class, 'login']);
-    Route::post("/registro-paciente", [AuthController::class, 'registroPaciente'])->middleware('throttle:10,1');
-    Route::post("/reenviar-activacion", [AuthController::class, 'reenviarActivacion'])->middleware('throttle:5,1');
-    Route::post("/establecer-password", [AuthController::class, 'establecerPassword']);
-    Route::post("/recuperar-password", [AuthController::class, 'recuperarPassword']);
-    Route::post("/restablecer-password", [AuthController::class, 'restablecerPassword']);
+    Route::post("/login", [AuthController::class, 'login'])->middleware('throttle:auth-login');
+    Route::post("/registro-paciente", [AuthController::class, 'registroPaciente'])->middleware('throttle:auth-registro');
+    Route::post("/reenviar-activacion", [AuthController::class, 'reenviarActivacion'])->middleware('throttle:auth-correo');
+    Route::post("/establecer-password", [AuthController::class, 'establecerPassword'])->middleware('throttle:auth-password-token');
+    Route::post("/recuperar-password", [AuthController::class, 'recuperarPassword'])->middleware('throttle:auth-correo');
+    Route::post("/restablecer-password", [AuthController::class, 'restablecerPassword'])->middleware('throttle:auth-password-token');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get("/me", [AuthController::class, 'me']);
+        Route::put("/mi-perfil", [AuthController::class, 'actualizarMiPerfil']);
+        Route::put("/cambiar-password", [AuthController::class, 'cambiarPassword'])->middleware('throttle:auth-cambiar-password');
         Route::post("/logout", [AuthController::class, 'logout']);
     });
 });

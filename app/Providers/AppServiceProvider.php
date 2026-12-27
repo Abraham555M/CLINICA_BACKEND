@@ -13,7 +13,10 @@ use App\Policies\ConsultaPolicy;
 use App\Policies\HorarioPolicy;
 use App\Policies\PagoPolicy;
 use App\Policies\ReservaPolicy;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
@@ -43,5 +46,43 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(HorarioAtencion::class, HorarioPolicy::class);
         Gate::policy(AntecedenteMedico::class, AntecedenteMedicoPolicy::class);
         Gate::policy(Consulta::class, ConsultaPolicy::class);
+
+        $this->configureRateLimiting();
+    }
+
+    private function configureRateLimiting()
+    {
+        $normalizarEmail = fn (Request $request): string => strtolower(trim((string) $request->input('ema_usuario', '')));
+
+        RateLimiter::for('auth-login', function (Request $request) use ($normalizarEmail) {
+            $email = $normalizarEmail($request);
+
+            return [
+                Limit::perMinute(5)->by(($email ?: 'anon') . '|' . $request->ip()),
+                Limit::perMinute(20)->by($request->ip()),
+            ];
+        });
+
+        RateLimiter::for('auth-registro', fn (Request $request) => Limit::perMinutes(10, 5)->by($request->ip()));
+
+        RateLimiter::for('auth-correo', function (Request $request) use ($normalizarEmail) {
+            $email = $normalizarEmail($request);
+            $ruta = $request->path();
+
+            return array_values(array_filter([
+                $email !== '' ? Limit::perMinutes(15, 3)->by("{$ruta}|{$email}") : null,
+                Limit::perMinutes(15, 10)->by("{$ruta}|{$request->ip()}"),
+            ]));
+        });
+
+        RateLimiter::for('auth-password-token', function (Request $request) use ($normalizarEmail) {
+            $email = $normalizarEmail($request);
+
+            return Limit::perMinutes(15, 5)->by("{$request->path()}|" . ($email ?: 'anon') . '|' . $request->ip());
+        });
+
+        RateLimiter::for('auth-cambiar-password', fn (Request $request) => Limit::perMinutes(15, 5)->by(
+            (string) ($request->user()?->getAuthIdentifier() ?? $request->ip())
+        ));
     }
 }
